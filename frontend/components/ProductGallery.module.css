@@ -1,0 +1,91 @@
+.wrap {
+    position: sticky;
+    top: 100px;
+}
+
+/* The scroll track. overflow-x:auto makes it swipeable; scroll-snap makes it
+   land cleanly on each slide. We hide the scrollbar for a clean look. */
+.track {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none; /* Firefox */
+    border-radius: 18px;
+}
+.track::-webkit-scrollbar {
+    display: none;
+} /* Chrome/Safari */
+
+/* Each slide is 86% of the track, so ~14% of the NEXT slide peeks in at the
+   edge — the visual hint that says "swipe me". */
+.slide {
+    flex: 0 0 86%;
+    aspect-ratio: 1 / 1.15;
+    scroll-snap-align: center;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+}
+.img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Floating prev/next buttons (desktop affordance; mobile just swipes). */
+.arrow {
+    position: absolute;
+    top: 43%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--canvas) 80%, transparent);
+    backdrop-filter: blur(6px);
+    color: var(--ink);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+.prev {
+    left: 14px;
+}
+.next {
+    right: 14px;
+}
+
+/* Position dots: filled pill for the active slide. */
+.dots {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 14px;
+}
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--rule);
+    transition:
+        width 0.2s,
+        background 0.2s,
+        border-radius 0.2s;
+}
+.dotOn {
+    background: var(--accent);
+    width: 22px;
+    border-radius: 4px;
+}
+
+@media (max-width: 900px) {
+    .wrap {
+        position: relative;
+        top: 0;
+    }
+}

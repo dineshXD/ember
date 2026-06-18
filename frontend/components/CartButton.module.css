@@ -1,0 +1,17 @@
+/* The little count badge that sits on the cart icon. It's positioned
+   absolutely relative to the .icon-btn (which is position:relative). */
+.count {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    display: grid;
+    place-items: center; /* grid's one-line centring for a single child */
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-radius: 9px;
+    font-size: 0.62rem;
+    font-weight: 800;
+}

@@ -1,0 +1,125 @@
+.hero {
+    padding: 64px 0 8px;
+    max-width: 640px;
+}
+.eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 18px;
+}
+.title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.4rem, 1.6rem + 2.4vw, 3.4rem);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    margin-bottom: 18px;
+}
+.lede {
+    font-size: 1.06rem;
+    color: var(--stone);
+    line-height: 1.6;
+}
+
+/* Three steps, side by side (Grid again). Collapses to one column on phones. */
+.steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    padding: 40px 0;
+    margin: 40px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+}
+.num {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    color: var(--accent);
+    margin-bottom: 8px;
+}
+.stepTitle {
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 8px;
+}
+.stepText {
+    color: var(--stone);
+    font-size: 0.94rem;
+    line-height: 1.55;
+}
+
+/* ---- FAQ accordion (two columns: heading left, questions right) ---- */
+.faq {
+    display: grid;
+    grid-template-columns: 0.8fr 1.6fr;
+    gap: 48px;
+    padding: 8px 0 100px;
+}
+.faqLeft .faqHead {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 2rem;
+}
+.faqSub {
+    color: var(--stone);
+    margin-top: 10px;
+    font-size: 0.95rem;
+    max-width: 26ch;
+    line-height: 1.55;
+}
+.faqList {
+    min-width: 0;
+}
+
+.item {
+    border-bottom: 1px solid var(--rule-soft);
+}
+
+/* The clickable row. We hide the browser's default triangle marker (two ways,
+   for cross-browser coverage) and use our own chevron instead. */
+.summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between; /* question left, chevron right */
+    gap: 16px;
+    padding: 20px 0;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 1.05rem;
+}
+.summary::-webkit-details-marker {
+    display: none;
+}
+
+.chev {
+    color: var(--stone);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+/* When the <details> is open, the `open` attribute is present — rotate the
+   chevron to point up. Pure CSS reacting to an HTML attribute. */
+.item[open] .chev {
+    transform: rotate(180deg);
+}
+
+.answer {
+    padding: 0 0 22px;
+    color: var(--stone);
+    line-height: 1.65;
+    max-width: 62ch;
+}
+
+@media (max-width: 760px) {
+    .steps {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+    .faq {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+}

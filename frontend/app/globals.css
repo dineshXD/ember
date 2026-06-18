@@ -1,0 +1,227 @@
+/* ============================================================
+   EMBER — global stylesheet
+
+   Three jobs, in order:
+   1) Design tokens — the single source of truth for colour, space, type
+   2) A small reset — make every browser start from the same place
+   3) Base element styles — sensible defaults for raw HTML elements
+
+   Everything visual in the whole app is built on the tokens in (1).
+   Change a value here once and it updates everywhere.
+   ============================================================ */
+
+/* ---- 1. DESIGN TOKENS -------------------------------------------------
+   A "custom property" (a.k.a. CSS variable) is a named value:
+       --ink: #1a1714;
+   You read it back anywhere with var():
+       color: var(--ink);
+   Why bother instead of writing #1a1714 directly? Two reasons:
+   (a) One place to change it.  (b) THEMING — see the dark block below.
+   Custom properties also *inherit*: a variable set on :root (the <html>
+   element) is visible to every element inside it. That's how theming works. */
+
+:root {
+    /* --- Light theme (the default) --- */
+    --canvas: #f4f0e6; /* page background — warm cream     */
+    --surface: #fbf9f3; /* cards/panels on top of canvas    */
+    --ink: #1a1714; /* primary text                     */
+    --stone: #8a8377; /* secondary / muted text           */
+    --rule: rgba(26, 23, 20, 0.12); /* hairline borders                 */
+    --rule-soft: rgba(26, 23, 20, 0.07);
+    --accent: #b8492f; /* the ONE brand accent — terracotta*/
+    --accent-ink: #fdf8f2; /* text placed on top of --accent   */
+    --hover: rgba(26, 23, 20, 0.045); /* subtle hover wash                */
+    --shadow: 0 24px 70px rgba(26, 23, 20, 0.1);
+
+    /* A spacing scale. Using a fixed set of steps (instead of random px)
+     keeps the whole UI on a consistent rhythm. */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --space-16: 64px;
+
+    --radius: 14px; /* default corner radius for cards/buttons */
+    --maxw: 1180px; /* max width of the centred content column  */
+
+    /* next/font (see lib/fonts.ts) injects --font-serif and --font-sans.
+     We give them friendlier names plus fallbacks for the split second
+     before the web font loads. */
+    --font-display: var(--font-serif), Georgia, serif;
+    --font-body: var(--font-sans), system-ui, -apple-system, sans-serif;
+
+    /* Tells the browser this surface is light, so native bits
+     (scrollbars, form controls) match. We flip it in dark mode. */
+    color-scheme: light;
+}
+
+/* --- Dark theme ---
+   We only redefine the tokens that change. Because these live on the
+   [data-theme="dark"] selector (which we'll put on <html>), they OVERRIDE
+   the :root values for everything inside. Not a single component needs to
+   know about dark mode — they all just read var(--ink) and get the right
+   colour automatically. THAT is the payoff of tokens. */
+[data-theme="dark"] {
+    --canvas: #14110e;
+    --surface: #1d1916;
+    --ink: #ece4d8;
+    --stone: #9a9082;
+    --rule: rgba(255, 255, 255, 0.12);
+    --rule-soft: rgba(255, 255, 255, 0.07);
+    --accent: #e0764a;
+    --accent-ink: #1a1206;
+    --hover: rgba(255, 255, 255, 0.05);
+    --shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+}
+
+/* ---- 2. RESET ---------------------------------------------------------
+   Browsers ship slightly different default styles. A tiny reset removes
+   the surprises we don't want, so our own CSS starts from a clean slate. */
+
+/* THE most important line in this file. The CSS "box model" says every
+   element is content + padding + border + margin. By default `width` means
+   only the CONTENT box, so adding padding makes an element wider than the
+   number you set — the classic "why is my 300px box 340px?!" bug.
+   border-box makes `width` include padding and border. Now width means
+   width. We apply it to every element (* and pseudo-elements). */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* Kill the default margins the browser puts on headings, paragraphs, etc.
+   We'll add spacing deliberately with our scale instead of fighting defaults. */
+* {
+    margin: 0;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+} /* stop iOS auto-zooming text */
+
+/* Media elements are inline by default (which leaves odd gaps below them);
+   making them block and capping width avoids overflow. */
+img,
+svg,
+video {
+    display: block;
+    max-width: 100%;
+}
+
+/* Form controls don't inherit font by default — force them to. */
+button,
+input,
+textarea,
+select {
+    font: inherit;
+    color: inherit;
+}
+button {
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ---- 3. BASE ----------------------------------------------------------
+   Defaults for the page itself. Every component inherits from here. */
+body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased; /* crisper text on macOS/Chrome */
+    transition:
+        background 0.3s,
+        color 0.3s; /* smooth light↔dark switch */
+}
+
+::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+/* A reusable centred column. Anything inside .wrap is capped at --maxw
+   and given side padding so it never touches the screen edge. */
+.wrap {
+    max-width: var(--maxw);
+    margin-inline: auto; /* auto left+right margin = horizontal centre */
+    padding-inline: var(--space-8);
+}
+
+/* ---- SHARED: round icon button (header search, theme, cart) ----------- */
+.icon-btn {
+    position: relative; /* so the cart count badge can anchor */
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center; /* centre the SVG */
+    border-radius: 50%;
+    color: var(--ink);
+    transition: background 0.15s;
+}
+.icon-btn:hover {
+    background: var(--hover);
+}
+
+/* Theme icons are swapped by CSS based on the data-theme attribute on <html>,
+   so the toggle's JavaScript never has to touch them. Default = show sun. */
+.theme-moon {
+    display: none;
+}
+[data-theme="dark"] .theme-sun {
+    display: none;
+}
+[data-theme="dark"] .theme-moon {
+    display: block;
+}
+
+/* ---- SHARED: buttons (pill-shaped). Used as <Link className="btn btn-primary"> */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 26px;
+    border-radius: 999px; /* fully rounded pill */
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition:
+        transform 0.1s,
+        opacity 0.2s,
+        background 0.2s,
+        border-color 0.2s;
+}
+.btn:active {
+    transform: scale(0.98);
+} /* tiny press feedback */
+.btn-primary {
+    background: var(--ink);
+    color: var(--canvas);
+}
+.btn-primary:hover {
+    opacity: 0.9;
+}
+.btn-ghost {
+    border: 1.5px solid var(--rule);
+    color: var(--ink);
+}
+.btn-ghost:hover {
+    background: var(--hover);
+}
+.btn-accent {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+.btn-accent:hover {
+    opacity: 0.92;
+}

@@ -1,0 +1,134 @@
+/* Header.module.css
+   Because this file ends in `.module.css`, every class below is LOCAL to the
+   Header. `.nav` here won't clash with a `.nav` anywhere else.
+
+   This file is also your Flexbox reference. Read the comments top to bottom. */
+
+.header {
+    position: sticky; /* stays pinned to the top as you scroll */
+    top: 0;
+    z-index: 50; /* float above page content */
+    /* a translucent canvas colour so content faintly shows through, blurred */
+    background: color-mix(in srgb, var(--canvas) 86%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--rule-soft);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   THE FLEX CONTAINER.
+   `display: flex` turns this <div> into a flex container, which makes its
+   DIRECT children (brand, nav, right-group) line up in a row automatically.
+
+   Two axes exist the moment you say display:flex:
+     • MAIN axis  — the direction items flow. With the default
+       flex-direction:row, the main axis is horizontal (left → right).
+     • CROSS axis — perpendicular to main. For a row, that's vertical.
+
+   Two properties position items, each tied to one axis:
+     • justify-content → along the MAIN axis  (here: horizontal)
+     • align-items     → along the CROSS axis  (here: vertical)
+
+   So below, align-items:center means "centre the items vertically" — they all
+   sit on the same middle line regardless of their individual heights. We don't
+   set justify-content here because we want items to start from the left and
+   use margin-left:auto on the right group instead (see .right).
+   ───────────────────────────────────────────────────────────────────────── */
+.nav {
+    display: flex;
+    align-items: center; /* CROSS axis (vertical) → everything vertically centred */
+    gap: 36px; /* space BETWEEN items. Cleaner than margins. */
+    height: 74px;
+}
+
+/* The brand is itself a tiny flex container, but a COLUMN this time.
+   flex-direction:column rotates the axes: main axis is now vertical, so the
+   wordmark sits ABOVE the sub-label. */
+.brand {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    line-height: 1;
+}
+.mark {
+    font-weight: 800;
+    letter-spacing: 0.26em;
+    font-size: 1.02rem;
+}
+.sub {
+    position: relative;
+    font-size: 0.55rem;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--stone);
+    padding-top: 5px;
+}
+/* the little accent tick under the wordmark (the Cadence signature) */
+.sub::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 1px;
+    width: 18px;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+}
+
+/* The nav links: another flex row, with breathing room between them. */
+.links {
+    display: flex;
+    gap: 26px;
+}
+.links a {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--stone);
+    transition: color 0.15s;
+}
+.links a:hover {
+    color: var(--ink);
+}
+.links a.on {
+    color: var(--ink);
+}
+/* a small accent tick under the active section */
+.links a.on::after {
+    content: "";
+    display: block;
+    height: 2px;
+    margin-top: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   THE "PUSH TO THE RIGHT" TRICK.
+   An `auto` margin in flexbox greedily eats ALL the leftover free space on
+   that side. margin-left:auto here means "absorb every spare pixel to my
+   left," which shoves this group (and the icons in it) to the far right edge
+   of the bar. This is the clean way to do "logo left, actions right" — no
+   floats, no absolute positioning.
+   ───────────────────────────────────────────────────────────────────────── */
+.right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Each icon button (search/theme/cart) uses the shared global `.icon-btn`
+   utility defined in globals.css, so there's a single source for the round
+   button shape and the SVG-centring combo. */
+
+/* On small screens, hide the text nav (the prototype did the same).
+   Later we'll add a proper mobile menu. */
+@media (max-width: 680px) {
+    .links {
+        display: none;
+    }
+    .nav {
+        gap: 14px;
+        height: 64px;
+    }
+}

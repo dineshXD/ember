@@ -1,0 +1,115 @@
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--stone);
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin: 28px 0 24px;
+}
+.back:hover {
+    color: var(--ink);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: start;
+    padding-bottom: 100px;
+}
+
+.image {
+    position: sticky; /* stays in view while the info column scrolls */
+    top: 100px;
+    aspect-ratio: 1 / 1.15;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow);
+}
+
+.roaster {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 14px;
+}
+.roasterDot {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    display: inline-block;
+}
+
+.name {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.4rem, 1.6rem + 2.4vw, 3.4rem);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+}
+.origin {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--stone);
+    margin-bottom: 16px;
+}
+.desc {
+    color: var(--stone);
+    font-size: 1.02rem;
+    line-height: 1.65;
+    margin-bottom: 26px;
+    max-width: 46ch;
+}
+
+.notes {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+}
+.note {
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.82rem;
+}
+
+.specs {
+    border-top: 1px solid var(--rule);
+    margin-top: 28px;
+    padding-top: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 24px;
+}
+.specK {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--stone);
+    margin-bottom: 4px;
+}
+.specV {
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+    .image {
+        position: relative;
+        top: 0;
+        max-width: 420px;
+    }
+}

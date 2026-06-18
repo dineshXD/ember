@@ -1,0 +1,79 @@
+.card {
+    display: block;
+}
+
+/* The image panel. aspect-ratio keeps every card's image the same shape
+   regardless of width, so the grid stays tidy. We centre the bag with the
+   flex trio you already learned. */
+.image {
+    position: relative;
+    aspect-ratio: 1 / 1.1;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: transform 0.25s ease;
+}
+.card:hover .image {
+    transform: translateY(-4px); /* gentle lift on hover */
+}
+
+/* color-mix lets the bag outline adapt to light/dark automatically:
+   30% of the ink colour, the rest transparent. */
+.bag {
+    color: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+.badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: color-mix(in srgb, var(--canvas) 82%, transparent);
+    backdrop-filter: blur(4px);
+    color: var(--ink);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 9px;
+    border-radius: 999px;
+}
+
+.meta {
+    padding: 14px 2px 0;
+}
+.eyebrow {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--stone);
+    margin-bottom: 5px;
+}
+.name {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.4rem;
+    line-height: 1.1;
+    margin-bottom: 8px;
+}
+.foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.note {
+    font-size: 0.82rem;
+    color: var(--stone);
+    /* if the note is long, cut it with an ellipsis instead of wrapping */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.price {
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0; /* never let the price get squeezed by a long note */
+}

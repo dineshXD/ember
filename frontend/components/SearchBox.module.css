@@ -1,0 +1,33 @@
+/* Dim layer that drops the search bar in from the top of the screen. */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.42);
+    z-index: 200;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 80px 20px 0;
+}
+.bar {
+    width: min(640px, 100%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 10px 12px 10px 16px;
+    box-shadow: var(--shadow);
+}
+.input {
+    flex: 1;
+    border: none;
+    background: none;
+    outline: none;
+    font-size: 1.02rem;
+    color: var(--ink);
+}
+.input::placeholder {
+    color: var(--stone);
+}
