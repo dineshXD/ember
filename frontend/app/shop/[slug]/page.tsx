@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
-import { SHOPS, productsByShop } from "@/lib/mock-data";
+import { getShop, listShopProducts } from "@/lib/api";
 import { formatPaise } from "@/lib/money";
 import styles from "./page.module.css";
 
@@ -20,10 +20,11 @@ export default async function ShopPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const shop = SHOPS.find((s) => s.slug === slug);
+  const [shop, products] = await Promise.all([
+    getShop(slug),
+    listShopProducts(slug),
+  ]);
   if (!shop) notFound();
-
-  const products = productsByShop(slug);
 
   return (
     <main className="wrap">
@@ -41,7 +42,6 @@ export default async function ShopPage({
         All roasters
       </Link>
 
-      {/* Hero band in the roaster's own colour — each storefront feels distinct. */}
       <div
         className={styles.hero}
         style={{

@@ -1,21 +1,7 @@
 "use client";
 /**
- * The slide-in cart drawer. It reads the SAME cart context as the button:
- * the button calls cart.open(), this reads cart.isOpen and slides in.
- *
- * We always render the drawer and overlay; we just toggle a `.show` class.
- * Why not conditionally render (mount/unmount) instead? Because keeping it
- * mounted lets CSS animate the slide in AND out. If we unmounted it, it would
- * vanish instantly with no exit animation.
- *
- * The empty state is all there is for now. Once product pages can add items,
- * the cart context will hold them and we'll render the per-shop groups here.
- */
-/**
- * Cart drawer — now renders the real cross-shop cart: lines grouped by roaster,
- * each group with its own shipping, a "ships as N orders" note when more than
- * one roaster is involved, and the grand total. All of this comes straight
- * from the derived values in CartProvider — the drawer just displays them.
+ * Cart drawer — renders the SERVER cart (cart.shopGroups + cart.totals).
+ * Quantity steppers and remove call the API via the provider, which re-syncs.
  */
 import Link from "next/link";
 import { useCart } from "./CartProvider";
@@ -25,7 +11,9 @@ import styles from "./CartDrawer.module.css";
 export default function CartDrawer() {
   const cart = useCart();
   const open = cart.isOpen;
-  const multiShop = cart.groups.length > 1;
+  const groups = cart.cart?.shopGroups ?? [];
+  const totals = cart.cart?.totals;
+  const multiShop = (totals?.shopCount ?? 0) > 1;
 
   return (
     <>
@@ -59,8 +47,14 @@ export default function CartDrawer() {
           </button>
         </div>
 
-        <div className={styles.body}>
-          {cart.lines.length === 0 ? (
+        <div
+          className={styles.body}
+          style={{
+            opacity: cart.busy ? 0.6 : 1,
+            pointerEvents: cart.busy ? "none" : "auto",
+          }}
+        >
+          {groups.length === 0 ? (
             <div className={styles.empty}>
               <p className={styles.big}>Your bag is empty</p>
               <p className={styles.muted}>
@@ -78,15 +72,15 @@ export default function CartDrawer() {
             <>
               {multiShop && (
                 <div className={styles.split}>
-                  Your bag has beans from <b>{cart.groups.length} roasters</b>.
+                  Your bag has beans from <b>{totals!.shopCount} roasters</b>.
                   They&apos;ll ship as{" "}
-                  <b>{cart.groups.length} separate orders</b>, each fresh from
+                  <b>{totals!.shopCount} separate orders</b>, each fresh from
                   its roaster.
                 </div>
               )}
 
-              {cart.groups.map((group) => (
-                <div key={group.shop.id} className={styles.group}>
+              {groups.map((group) => (
+                <div key={group.shop.slug} className={styles.group}>
                   <div className={styles.groupHead}>
                     <span
                       className={styles.dot}
@@ -95,11 +89,10 @@ export default function CartDrawer() {
                       {group.shop.name[0]}
                     </span>
                     <span className={styles.gname}>{group.shop.name}</span>
-                    <span className={styles.gcity}>· {group.shop.city}</span>
                   </div>
 
-                  {group.lines.map((line) => (
-                    <div key={line.key} className={styles.line}>
+                  {group.items.map((item) => (
+                    <div key={item.id} className={styles.line}>
                       <div
                         className={styles.lineImg}
                         style={{ background: group.shop.accentColor + "24" }}
@@ -120,25 +113,25 @@ export default function CartDrawer() {
                       </div>
                       <div className={styles.lineInfo}>
                         <div className={styles.lineName}>
-                          {line.product.name}
+                          {item.productName}
                         </div>
                         <div className={styles.lineVar}>
-                          {line.variant.grind} · {line.variant.size}
+                          {item.variant.grind} · {item.variant.size}
                         </div>
                         <div className={styles.lineBottom}>
                           <div className={styles.step}>
                             <button
                               onClick={() =>
-                                cart.setQty(line.key, line.quantity - 1)
+                                cart.setQty(item.id, item.quantity - 1)
                               }
                               aria-label="Decrease"
                             >
                               –
                             </button>
-                            <span>{line.quantity}</span>
+                            <span>{item.quantity}</span>
                             <button
                               onClick={() =>
-                                cart.setQty(line.key, line.quantity + 1)
+                                cart.setQty(item.id, item.quantity + 1)
                               }
                               aria-label="Increase"
                             >
@@ -146,12 +139,12 @@ export default function CartDrawer() {
                             </button>
                           </div>
                           <div className={styles.linePrice}>
-                            {formatPaise(line.variant.price * line.quantity)}
+                            {formatPaise(item.lineTotal)}
                           </div>
                         </div>
                         <button
                           className={styles.remove}
-                          onClick={() => cart.remove(line.key)}
+                          onClick={() => cart.remove(item.id)}
                         >
                           Remove
                         </button>
@@ -163,7 +156,7 @@ export default function CartDrawer() {
                     <span>Shipping</span>
                     <span className={group.shipping === 0 ? styles.free : ""}>
                       {group.shipping === 0
-                        ? `Free over ${formatPaise(group.shop.freeShippingThreshold)} ✦`
+                        ? "Free ✦"
                         : formatPaise(group.shipping)}
                     </span>
                   </div>
@@ -173,29 +166,29 @@ export default function CartDrawer() {
           )}
         </div>
 
-        {cart.lines.length > 0 && (
+        {groups.length > 0 && totals && (
           <div className={styles.foot}>
             <div className={styles.row}>
               <span>Subtotal</span>
-              <span>{formatPaise(cart.subtotal)}</span>
+              <span>{formatPaise(totals.subtotal)}</span>
             </div>
             <div className={styles.row}>
               <span>
-                Shipping ({cart.groups.length}{" "}
+                Shipping ({totals.shopCount}{" "}
                 {multiShop ? "roasters" : "roaster"})
               </span>
               <span>
-                {cart.shippingTotal === 0
-                  ? "Free"
-                  : formatPaise(cart.shippingTotal)}
+                {totals.shipping === 0 ? "Free" : formatPaise(totals.shipping)}
               </span>
             </div>
             <div className={styles.totalRow}>
               <span className={styles.totalLabel}>Total</span>
-              <span className={styles.totalVal}>{formatPaise(cart.total)}</span>
+              <span className={styles.totalVal}>
+                {formatPaise(totals.total)}
+              </span>
             </div>
             <button className="btn btn-accent" style={{ width: "100%" }}>
-              Checkout · {cart.groups.length} {multiShop ? "orders" : "order"}
+              Checkout · {totals.shopCount} {multiShop ? "orders" : "order"}
             </button>
           </div>
         )}

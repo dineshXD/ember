@@ -118,20 +118,28 @@ export interface Pagination {
   hasMore: boolean;
 }
 
-/* ---- Cart (frontend-shaped; assembled client-side for now) ---- */
-
-export interface CartLine {
-  key: string; // unique per variant in the cart
-  product: ProductDetail;
-  variant: Variant;
+/* ---- Cart (server-managed; grouped by shop) ---- */
+export interface CartItem {
+  id: string; // cart item id — used for PATCH/DELETE
+  productName: string;
+  variant: { size: string; grind: string; price?: Paise };
   quantity: number;
+  lineTotal: Paise;
 }
-
-/** Cart grouped by shop — drives the cross-shop drawer. Each group becomes
- *  one Order at checkout. */
-export interface CartGroup {
-  shop: Shop;
-  lines: CartLine[];
+export interface CartShopGroup {
+  shop: ShopSummary;
+  items: CartItem[];
   subtotal: Paise;
   shipping: Paise;
+}
+export interface CartTotals {
+  subtotal: Paise;
+  shipping: Paise;
+  total: Paise;
+  shopCount: number;
+}
+export interface CartView {
+  id: string;
+  shopGroups: CartShopGroup[];
+  totals: CartTotals;
 }

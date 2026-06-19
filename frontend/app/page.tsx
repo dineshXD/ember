@@ -11,9 +11,18 @@ import ProductCard from "@/components/ProductCard";
 import ShopCard from "@/components/ShopCard";
 import { featuredProducts, SHOPS } from "@/lib/mock-data";
 import styles from "./page.module.css";
+import { listProducts, listShops } from "@/lib/api";
 
-export default function HomePage() {
-  const featured = featuredProducts();
+export default async function HomePage() {
+  const [{ products }, shops] = await Promise.all([
+    listProducts(),
+    listShops(),
+  ]);
+  const featured = products.filter((p) => p.featured);
+  const countBySlug = new Map<string, number>();
+  for (const p of products) {
+    countBySlug.set(p.shop.slug, (countBySlug.get(p.shop.slug) ?? 0) + 1);
+  }
 
   return (
     <main>
@@ -91,8 +100,12 @@ export default function HomePage() {
           </Link>
         </div>
         <div className={styles.shopsGrid}>
-          {SHOPS.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} />
+          {shops.map((shop) => (
+            <ShopCard
+              key={shop.id}
+              shop={shop}
+              count={countBySlug.get(shop.slug) ?? 0}
+            />
           ))}
         </div>
       </section>

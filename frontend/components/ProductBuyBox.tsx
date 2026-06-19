@@ -8,12 +8,12 @@
  * variant's price, and adds exactly that variant to the cart.
  */
 import { useState } from "react";
-import type { Product } from "@/lib/types";
+import type { ProductDetail } from "@/lib/types";
 import { useCart } from "./CartProvider";
 import { formatPaise } from "@/lib/money";
 import styles from "./ProductBuyBox.module.css";
 
-export default function ProductBuyBox({ product }: { product: Product }) {
+export default function ProductBuyBox({ product }: { product: ProductDetail }) {
   const cart = useCart();
 
   // The distinct sizes/grinds available for this product (dedupe with a Set).
@@ -99,10 +99,13 @@ export default function ProductBuyBox({ product }: { product: Product }) {
         </div>
         <button
           className="btn btn-accent"
-          style={{ flex: 1 }}
-          onClick={() => cart.add(product, variant, qty)}
+          style={{ flex: 1, opacity: cart.busy ? 0.7 : 1 }}
+          disabled={cart.busy}
+          onClick={() => cart.add(variant.id, qty)}
         >
-          Add to bag · {formatPaise(variant.price * qty)}
+          {cart.busy
+            ? "Adding…"
+            : `Add to bag · ${formatPaise(variant.price * qty)}`}
         </button>
       </div>
 

@@ -10,7 +10,8 @@
  */
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
-import { PRODUCTS, CATEGORIES, SHOPS, withShop } from "@/lib/mock-data";
+// import { PRODUCTS, CATEGORIES, SHOPS, withShop } from "@/lib/mock-data";
+import { listProducts } from "@/lib/api";
 import styles from "./page.module.css";
 
 export default async function BrowsePage({
@@ -19,52 +20,54 @@ export default async function BrowsePage({
   searchParams: Promise<{ category?: string; q?: string }>;
 }) {
   const { category, q } = await searchParams;
+  const { products } = await listProducts();
 
-  let products = PRODUCTS.map(withShop);
-  if (category)
-    products = products.filter((p) => p.category?.slug === category);
+  // distinct categories present in the data
+  const categories = [...new Set(products.map((p) => p.category))];
+  let visible = products;
+  if (category) visible = visible.filter((p) => p.category === category);
   if (q) {
     const t = q.toLowerCase();
-    products = products.filter(
+    visible = visible.filter(
       (p) =>
         p.name.toLowerCase().includes(t) ||
         p.origin.toLowerCase().includes(t) ||
         p.tastingNotes.some((n) => n.toLowerCase().includes(t)) ||
-        (p.shop?.name.toLowerCase().includes(t) ?? false),
+        p.shop.name.toLowerCase().includes(t),
     );
   }
-
-  // "All" + one chip per category
-  const chips = [{ slug: "", name: "All" }, ...CATEGORIES];
-
+  const roasterCount = new Set(products.map((p) => p.shop.slug)).size;
+  const chips = ["", ...categories];
   return (
     <main className="wrap">
       <div className={styles.head}>
         <h1 className={styles.h1}>{q ? `Results for “${q}”` : "All coffee"}</h1>
         <span className={styles.count}>
-          {products.length} {products.length === 1 ? "coffee" : "coffees"} ·{" "}
-          {SHOPS.length} roasters
+          {visible.length} {visible.length === 1 ? "coffee" : "coffees"} ·{" "}
+          {roasterCount} roasters
         </span>
       </div>
 
       <div className={styles.filters}>
         {chips.map((c) => {
-          const active = c.slug === (category ?? "");
-          const href = c.slug ? `/browse?category=${c.slug}` : "/browse";
+          const active = c === (category ?? "");
+          const href = c
+            ? `/browse?category=${encodeURIComponent(c)}`
+            : "/browse";
           return (
             <Link
-              key={c.slug || "all"}
+              key={c || "all"}
               href={href}
               className={`${styles.chip} ${active ? styles.on : ""}`}
             >
-              {c.name}
+              {c || "All"}
             </Link>
           );
         })}
       </div>
 
       <div className={styles.grid}>
-        {products.map((p) => (
+        {visible.map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
       </div>

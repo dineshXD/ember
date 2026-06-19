@@ -1,28 +1,12 @@
 /**
- * Product detail — a STUB for now, so the cards' links don't 404.
- *
- * The folder name `[id]` makes this a DYNAMIC ROUTE: /product/yirg matches it
- * with id = "yirg", /product/geisha with id = "geisha", etc. One file serves
- * every product — same idea as the prototype's reusable template, now real.
- *
- * In Next 16, `params` is a Promise (the framework may resolve route params
- * asynchronously), so the component is `async` and we `await params`. We build
- * the real product page — variant pickers, add-to-cart — in a later lesson.
- */
-/**
- * Product detail page → /product/[id]. The real thing now.
- *
- * SERVER COMPONENT: it loads the product (server-side; today from mock, later
- * an `await fetch`) and renders all the static content. The only interactive
- * part — choosing grind/size/qty and adding to the bag — is delegated to the
- * <ProductBuyBox> client island. Static shell + interactive island: the
- * pattern you've now seen a few times.
- *
- * notFound() renders Next's 404 page if the id doesn't exist.
+ * Product detail → "/product/[slug]". Async Server Component: fetches the full
+ * ProductDetail (with variants + full shop) by slug. notFound() on 404.
+ * The interactive bits live in <ProductGallery> and <ProductBuyBox> islands.
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProduct, roastLabel } from "@/lib/mock-data";
+import { getProduct } from "@/lib/api";
+import { roastLabel } from "@/lib/format";
 import ProductBuyBox from "@/components/ProductBuyBox";
 import ProductGallery from "@/components/ProductGallery";
 import styles from "./page.module.css";
@@ -30,16 +14,14 @@ import styles from "./page.module.css";
 export default async function ProductPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string }>;
 }) {
-  const { id } = await params;
-  const product = getProduct(id);
+  const { slug } = await params;
+  const product = await getProduct(slug);
   if (!product) notFound();
 
-  const shop = product.shop!;
-  const heaviest = product.variants.reduce((a, b) =>
-    b.weightGrams > a.weightGrams ? b : a,
-  );
+  const shop = product.shop;
+  const sizes = [...new Set(product.variants.map((v) => v.size))].join(", ");
 
   const specs: [string, string][] = [
     ["Roaster", shop.name],
@@ -47,10 +29,7 @@ export default async function ProductPage({
     ["Origin", product.origin],
     ["Altitude", product.altitude],
     ["Roast", roastLabel(product.roastLevel)],
-    [
-      "Sizes",
-      `up to ${heaviest.weightGrams >= 1000 ? heaviest.weightGrams / 1000 + "kg" : heaviest.weightGrams + "g"}`,
-    ],
+    ["Sizes", sizes],
   ];
 
   return (
@@ -70,8 +49,6 @@ export default async function ProductPage({
       </Link>
 
       <div className={styles.grid}>
-        {/* Image slider — peek + swipe. Uses real product_images when present,
-             placeholder slides otherwise. */}
         <ProductGallery product={product} />
 
         <div className={styles.info}>
@@ -97,7 +74,6 @@ export default async function ProductPage({
             ))}
           </div>
 
-          {/* the interactive island */}
           <ProductBuyBox product={product} />
 
           <div className={styles.specs}>

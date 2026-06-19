@@ -11,9 +11,13 @@
  * The `?` makes showRoaster optional, and `= true` sets the default. So a
  * parent can write <ProductCard product={p} /> and get the roaster label.
  */
+/**
+ * ProductCard — one coffee in a grid. Takes a ProductSummary (the compact API
+ * shape). Server Component. Links to /product/<slug> (the API keys by slug).
+ */
 import Link from "next/link";
-import type { Product } from "@/lib/types";
-import { lowestPrice, roastLabel } from "@/lib/mock-data";
+import type { ProductSummary } from "@/lib/types";
+import { roastLabel } from "@/lib/format";
 import { formatPaise } from "@/lib/money";
 import styles from "./ProductCard.module.css";
 
@@ -21,15 +25,13 @@ export default function ProductCard({
   product,
   showRoaster = true,
 }: {
-  product: Product;
+  product: ProductSummary;
   showRoaster?: boolean;
 }) {
-  // Tint the image panel with the roaster's colour. Appending "26" to a 6-digit
-  // hex makes it 8-digit (#rrggbb + alpha) = the colour at ~15% opacity.
-  const tint = (product.shop?.accentColor ?? "#8a8377") + "26";
+  const tint = product.shop.accentColor + "26"; // accent at ~15% opacity
 
   return (
-    <Link href={`/product/${product.id}`} className={styles.card}>
+    <Link href={`/product/${product.slug}`} className={styles.card}>
       <div className={styles.image} style={{ background: tint }}>
         <BagIcon />
         <span className={styles.badge}>{roastLabel(product.roastLevel)}</span>
@@ -37,7 +39,7 @@ export default function ProductCard({
 
       <div className={styles.meta}>
         <div className={styles.eyebrow}>
-          {showRoaster ? product.shop?.name : product.origin}
+          {showRoaster ? product.shop.name : product.origin}
         </div>
         <h3 className={styles.name}>{product.name}</h3>
         <div className={styles.foot}>
@@ -47,7 +49,7 @@ export default function ProductCard({
               : product.tastingNotes[0]}
           </span>
           <span className={styles.price}>
-            from {formatPaise(lowestPrice(product))}
+            from {formatPaise(product.basePrice)}
           </span>
         </div>
       </div>
@@ -55,7 +57,6 @@ export default function ProductCard({
   );
 }
 
-// A small placeholder "coffee bag" graphic — we have no product photos yet.
 function BagIcon() {
   return (
     <svg

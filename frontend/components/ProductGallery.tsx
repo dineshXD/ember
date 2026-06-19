@@ -14,18 +14,22 @@
  * product_images URLs arrive, this switches to photos with no code change.
  */
 import { useRef, useState } from "react";
-import type { Product, ProductImage } from "@/lib/types";
+import type { ProductDetail, ProductImage } from "@/lib/types";
 import styles from "./ProductGallery.module.css";
 
-export default function ProductGallery({ product }: { product: Product }) {
+export default function ProductGallery({
+  product,
+}: {
+  product: ProductDetail;
+}) {
   const accent = product.shop?.accentColor ?? "#8a8377";
 
+  const realImages = product.images ?? [];
   const slides: ProductImage[] =
-    product.images.length > 0
-      ? product.images
+    realImages.length > 0
+      ? realImages
       : [0, 1, 2].map((i) => ({
           id: `ph-${i}`,
-          productId: product.id,
           url: "",
           altText: `${product.name} — view ${i + 1}`,
           sortOrder: i,
