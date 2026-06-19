@@ -1,0 +1,723 @@
+openapi: 3.1.0
+info:
+  title: Ember Coffee Marketplace API
+  version: 0.1.0
+  description: |
+    API for Ember — a multi-vendor coffee marketplace connecting India's small-batch roasters.
+    
+    ## Design Principles
+    - Resource-oriented URLs (Stripe-style)
+    - All monetary values in **paise** (1 INR = 100 paise)
+    - Cursor-based pagination (no offset)
+    - Prefixed IDs for debugging: shop_, prod_, var_, cart_, order_, usr_
+    - Consistent error envelope
+    
+    ## Authentication
+    - Public endpoints: no auth required
+    - Customer endpoints: JWT in httpOnly cookie
+    - Roaster admin endpoints: JWT with shop_id claim + RLS enforcement
+    
+    ## Versioning
+    - All routes prefixed with /api/v1
+    - Breaking changes get a new version
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+  - url: https://api.ember.dinesh.engineer
+    description: Production
+
+# ============================================================
+# PATHS — Phase 1: Foundation + Catalog (what we build first)
+# ============================================================
+paths:
+  # --- Health ---
+  /healthz:
+    get:
+      operationId: healthCheck
+      summary: Health check
+      description: Returns service health. Used by load balancers, monitoring, and deployment probes.
+      tags: [System]
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  version:
+                    type: string
+                    example: 0.1.0
+                  uptime_seconds:
+                    type: integer
+                    example: 3600
+
+  # --- Shops (Roasters) ---
+  /api/v1/shops:
+    get:
+      operationId: listShops
+      summary: List all roasters
+      description: Returns all active roasters on the platform. No pagination needed (small set).
+      tags: [Shops]
+      responses:
+        "200":
+          description: List of shops
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Shop"
+                  count:
+                    type: integer
+                    example: 4
+
+  /api/v1/shops/{slug}:
+    get:
+      operationId: getShopBySlug
+      summary: Get a roaster by slug
+      description: Returns a single shop by its URL-friendly slug (e.g., "kettle", "slowpour").
+      tags: [Shops]
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+          example: kettle
+      responses:
+        "200":
+          description: Shop details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shop"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # --- Products (Catalog) ---
+  /api/v1/products:
+    get:
+      operationId: listProducts
+      summary: Browse all products (cross-shop)
+      description: |
+        Returns products from ALL shops, optionally filtered. This powers the "Browse all coffee" page.
+        Results are paginated with cursor-based pagination.
+      tags: [Catalog]
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [single-origin, blends, decaf]
+          description: Filter by category slug
+        - name: shop
+          in: query
+          schema:
+            type: string
+          description: Filter by shop slug (e.g., "kettle")
+        - name: roast
+          in: query
+          schema:
+            type: string
+            enum: [light, medium, medium-dark, dark]
+          description: Filter by roast level
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Cursor for pagination (opaque string from previous response)
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Paginated product list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProductSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+
+  /api/v1/products/{id}:
+    get:
+      operationId: getProduct
+      summary: Get product detail (PDP)
+      description: |
+        Returns full product details including variants, tasting notes, and shop info.
+        This powers the Product Detail Page.
+      tags: [Catalog]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: prod_yirgacheffe
+      responses:
+        "200":
+          description: Full product details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetail"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/shops/{slug}/products:
+    get:
+      operationId: listShopProducts
+      summary: Browse a shop's products (storefront)
+      description: |
+        Returns products for a specific shop. Powers the roaster storefront page.
+        Same filtering and pagination as /products, but scoped to one shop.
+      tags: [Catalog, Shops]
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+          example: kettle
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Shop's product list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shop:
+                    $ref: "#/components/schemas/Shop"
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProductSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # --- Cart ---
+  /api/v1/cart:
+    get:
+      operationId: getCart
+      summary: Get current cart (grouped by shop)
+      description: |
+        Returns the current cart with items grouped by shop.
+        Includes per-shop subtotals, shipping calculations, and the overall total.
+        Cart is identified by session cookie (guest) or JWT (authenticated user).
+      tags: [Cart]
+      responses:
+        "200":
+          description: Cart with shop-grouped items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+
+  /api/v1/cart/items:
+    post:
+      operationId: addToCart
+      summary: Add item to cart
+      description: |
+        Adds a product variant to the cart. If the same variant already exists, 
+        increments quantity. Cart is created automatically if none exists.
+      tags: [Cart]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variant_id, quantity]
+              properties:
+                variant_id:
+                  type: string
+                  example: var_yirg_250g_whole
+                quantity:
+                  type: integer
+                  minimum: 1
+                  example: 1
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          description: Variant not found
+
+  /api/v1/cart/items/{item_id}:
+    patch:
+      operationId: updateCartItem
+      summary: Update cart item quantity
+      tags: [Cart]
+      parameters:
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 0
+                  description: Set to 0 to remove item
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+
+    delete:
+      operationId: removeCartItem
+      summary: Remove item from cart
+      tags: [Cart]
+      parameters:
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+
+  # --- Checkout ---
+  /api/v1/checkout:
+    post:
+      operationId: createCheckout
+      summary: Create checkout from cart
+      description: |
+        Validates cart, locks inventory, calculates final totals per shop,
+        and creates a Razorpay payment intent. Returns the payment details
+        needed by the frontend to complete payment.
+        
+        This is the atomic operation that splits the cart into per-shop orders.
+      tags: [Checkout]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                shipping_address:
+                  $ref: "#/components/schemas/Address"
+      responses:
+        "201":
+          description: Checkout created, ready for payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Checkout"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: Stock unavailable (race condition handled)
+
+  # --- Orders (customer view) ---
+  /api/v1/orders:
+    get:
+      operationId: listOrders
+      summary: List customer's orders
+      tags: [Orders]
+      responses:
+        "200":
+          description: List of orders (grouped by checkout)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Order"
+
+  /api/v1/orders/{id}:
+    get:
+      operationId: getOrder
+      summary: Get order details
+      tags: [Orders]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: order_emb_ks_000042
+      responses:
+        "200":
+          description: Order details with items and tracking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+# ============================================================
+# COMPONENTS
+# ============================================================
+components:
+  schemas:
+    Shop:
+      type: object
+      properties:
+        id:
+          type: string
+          example: shop_kettle
+        slug:
+          type: string
+          example: kettle
+        name:
+          type: string
+          example: Kettle & Stone
+        city:
+          type: string
+          example: Bengaluru
+        description:
+          type: string
+          example: Clean, washed single origins built for the pour-over crowd.
+        accent_color:
+          type: string
+          example: "#3f6f5f"
+        free_shipping_threshold:
+          type: integer
+          description: In paise. Free shipping if shop subtotal >= this value.
+          example: 79900
+        created_at:
+          type: string
+          format: date-time
+
+    ProductSummary:
+      type: object
+      description: Compact product representation for list/grid views
+      properties:
+        id:
+          type: string
+          example: prod_yirgacheffe
+        name:
+          type: string
+          example: Yirgacheffe
+        origin:
+          type: string
+          example: Ethiopia
+        roast_level:
+          type: string
+          example: light
+        category:
+          type: string
+          example: single-origin
+        base_price:
+          type: integer
+          description: Price for smallest variant, in paise
+          example: 65000
+        tasting_notes:
+          type: array
+          items:
+            type: string
+          example: [Jasmine, Bergamot, Peach]
+        featured:
+          type: boolean
+        shop:
+          type: object
+          properties:
+            id:
+              type: string
+            slug:
+              type: string
+            name:
+              type: string
+
+    ProductDetail:
+      type: object
+      description: Full product with variants, for PDP
+      allOf:
+        - $ref: "#/components/schemas/ProductSummary"
+        - type: object
+          properties:
+            description:
+              type: string
+            process:
+              type: string
+              example: Washed
+            altitude:
+              type: string
+              example: "1,900–2,200m"
+            variants:
+              type: array
+              items:
+                $ref: "#/components/schemas/Variant"
+            shop:
+              $ref: "#/components/schemas/Shop"
+
+    Variant:
+      type: object
+      properties:
+        id:
+          type: string
+          example: var_yirg_250g_whole
+        size:
+          type: string
+          example: 250g
+        grind:
+          type: string
+          example: Whole bean
+        price:
+          type: integer
+          description: In paise
+          example: 65000
+        stock:
+          type: integer
+          example: 25
+
+    Cart:
+      type: object
+      properties:
+        id:
+          type: string
+        shop_groups:
+          type: array
+          description: Items grouped by shop
+          items:
+            type: object
+            properties:
+              shop:
+                $ref: "#/components/schemas/Shop"
+              items:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CartItem"
+              subtotal:
+                type: integer
+                description: In paise
+              shipping:
+                type: integer
+                description: In paise (0 if over free threshold)
+        totals:
+          type: object
+          properties:
+            subtotal:
+              type: integer
+            shipping:
+              type: integer
+            total:
+              type: integer
+            shop_count:
+              type: integer
+              description: Number of distinct shops in cart
+
+    CartItem:
+      type: object
+      properties:
+        id:
+          type: string
+          example: ci_abc123
+        variant:
+          $ref: "#/components/schemas/Variant"
+        product_name:
+          type: string
+        quantity:
+          type: integer
+        line_total:
+          type: integer
+          description: variant.price * quantity, in paise
+
+    Checkout:
+      type: object
+      properties:
+        id:
+          type: string
+        payment_id:
+          type: string
+          description: Razorpay payment/order ID
+        status:
+          type: string
+          enum: [pending, captured, failed, expired]
+        orders:
+          type: array
+          description: Per-shop orders created from this checkout
+          items:
+            $ref: "#/components/schemas/Order"
+        totals:
+          type: object
+          properties:
+            subtotal:
+              type: integer
+            shipping:
+              type: integer
+            total:
+              type: integer
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          example: order_emb_ks_000042
+        order_number:
+          type: string
+          example: EMB-KS-000042
+        shop:
+          $ref: "#/components/schemas/Shop"
+        status:
+          type: string
+          enum: [confirmed, processing, shipped, delivered, cancelled]
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              product_name:
+                type: string
+              variant_name:
+                type: string
+              unit_price:
+                type: integer
+              quantity:
+                type: integer
+              total:
+                type: integer
+        subtotal:
+          type: integer
+        shipping:
+          type: integer
+        total:
+          type: integer
+        tracking_number:
+          type: string
+          nullable: true
+        tracking_url:
+          type: string
+          nullable: true
+        shipped_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    Address:
+      type: object
+      required: [name, line1, city, state, pincode, phone]
+      properties:
+        name:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        pincode:
+          type: string
+          pattern: "^[1-9][0-9]{5}$"
+        phone:
+          type: string
+
+    Pagination:
+      type: object
+      properties:
+        next_cursor:
+          type: string
+          nullable: true
+          description: Pass as ?cursor= to get the next page. Null if no more results.
+        has_more:
+          type: boolean
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: not_found
+            message:
+              type: string
+              example: Product not found
+            details:
+              type: object
+              nullable: true
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: not_found
+              message: The requested resource was not found
+
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: validation_error
+              message: Invalid request body
+              details:
+                quantity: must be greater than 0
